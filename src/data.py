@@ -20,56 +20,73 @@ class SyntheticLinearDataset:
         X : feature matrix
         w : true parameter vector
         ε : Gaussian noise
+
+    A single global true parameter vector is generated once,
+    and each call to generate(d) uses its first d components.
+    This keeps the underlying regression problem consistent
+    while varying the model dimension d.
     """
 
     def __init__(
         self,
         n_train: int = 100,
         n_test: int = 1000,
+        max_d: int = 300,
         noise_std: float = 0.5,
         random_state: int | None = None,
     ) -> None:
 
         self.n_train = n_train
         self.n_test = n_test
+        self.max_d = max_d
         self.noise_std = noise_std
 
         self.rng = np.random.default_rng(random_state)
 
-    def generate(self, d: int):
-
-        w_true = self.rng.normal(
+        self.w_true_full = self.rng.normal(
             loc=0.0,
             scale=1.0,
-            size=d,
+            size=self.max_d,
         )
 
-        X_train = self.rng.normal(
-            loc=0.0,
-            scale=1.0,
-            size=(self.n_train, d),
-        ) / np.sqrt(d)
+    def generate(self, d: int):
 
-        X_test = self.rng.normal(
-            loc=0.0,
-            scale=1.0,
-            size=(self.n_test, d),
-        ) / np.sqrt(d)
+        if d > self.max_d:
+            raise ValueError(
+                f"d={d} cannot exceed max_d={self.max_d}. "
+                "Increase max_d when creating SyntheticLinearDataset."
+            )
 
-        noise_train = self.noise_std * self.rng.normal(
+        X_train_full = self.rng.normal(
             loc=0.0,
             scale=1.0,
+            size=(self.n_train, self.max_d),
+        ) / np.sqrt(self.max_d)
+
+        X_test_full = self.rng.normal(
+            loc=0.0,
+            scale=1.0,
+            size=(self.n_test, self.max_d),
+        ) / np.sqrt(self.max_d)
+
+        noise_train = self.rng.normal(
+            loc=0.0,
+            scale=self.noise_std,
             size=self.n_train,
         )
 
-        noise_test = self.noise_std * self.rng.normal(
+        noise_test = self.rng.normal(
             loc=0.0,
-            scale=1.0,
+            scale=self.noise_std,
             size=self.n_test,
         )
 
-        y_train = X_train @ w_true + noise_train
-        y_test = X_test @ w_true + noise_test
+        y_train = X_train_full @ self.w_true_full + noise_train
+        y_test = X_test_full @ self.w_true_full + noise_test
+
+        X_train = X_train_full[:, :d]
+        X_test = X_test_full[:, :d]
+        w_true = self.w_true_full[:d]
 
         return (
             X_train,
@@ -114,6 +131,7 @@ if __name__ == "__main__":
     dataset = SyntheticLinearDataset(
         n_train=100,
         n_test=1000,
+        max_d=300,
         noise_std=0.5,
         random_state=42,
     )
