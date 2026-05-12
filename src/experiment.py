@@ -1,16 +1,24 @@
 import logging
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
 from src.data import SyntheticLinearDataset
 from src.metrics import mean_squared_error
-from src.models import LeastSquaresRegressor, RidgeRegressor
+from src.models import (
+    LeastSquaresRegressor,
+    Regressor,
+    RidgeRegressor,
+)
 
 
 class DoubleDescentExperiment:
     """
     Runs double descent experiments by fixing n and varying d.
+
+    One full dataset is generated per trial.
+    For each d, only the first d features are revealed to the model.
     """
 
     def __init__(
@@ -20,18 +28,36 @@ class DoubleDescentExperiment:
         n_test: int = 1000,
         noise_std: float = 0.5,
         n_trials: int = 30,
-        ridge_alphas: list[float] | None = None,
         random_state: int = 42,
         normalize: bool = False,
+        model_configs: list[dict[str, Any]] | None = None,
     ) -> None:
         self.d_values = d_values
         self.n_train = n_train
         self.n_test = n_test
         self.noise_std = noise_std
         self.n_trials = n_trials
-        self.ridge_alphas = ridge_alphas or [0.01, 0.1, 1.0]
         self.random_state = random_state
         self.normalize = normalize
+
+        self.model_configs = model_configs or [
+            {
+                "name": "LeastSquaresRegressor",
+                "class": LeastSquaresRegressor,
+                "params": {},
+            },
+            {
+                "name": "RidgeRegressor_alpha_0.001",
+                "class": RidgeRegressor,
+                "params": {"alpha": 0.001},
+            },
+        ]
+
+    def _build_model(self, model_config: dict[str, Any]) -> Regressor:
+        model_class = model_config["class"]
+        params = model_config.get("params", {})
+
+        return model_class(**params)
 
     def run(self) -> pd.DataFrame:
         results: list[dict] = []
@@ -51,21 +77,14 @@ class DoubleDescentExperiment:
             for d in self.d_values:
                 X_train, y_train, X_test, y_test, _ = dataset.generate(d=d)
 
-                models = [LeastSquaresRegressor()]
+                for model_config in self.model_configs:
+                    model_name = model_config["name"]
+                    model = self._build_model(model_config)
 
-                for alpha in self.ridge_alphas:
-                    models.append(RidgeRegressor(alpha=alpha))
-
-                for model in models:
                     model.fit(X_train, y_train)
 
                     train_pred = model.predict(X_train)
                     test_pred = model.predict(X_test)
-
-                    model_name = model.__class__.__name__
-
-                    if isinstance(model, RidgeRegressor):
-                        model_name = f"{model_name}_alpha_{model.alpha}"
 
                     results.append(
                         {
