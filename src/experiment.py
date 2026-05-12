@@ -22,6 +22,7 @@ class DoubleDescentExperiment:
         n_trials: int = 30,
         ridge_alphas: list[float] | None = None,
         random_state: int = 42,
+        normalize: bool = False,
     ) -> None:
         self.d_values = d_values
         self.n_train = n_train
@@ -30,6 +31,7 @@ class DoubleDescentExperiment:
         self.n_trials = n_trials
         self.ridge_alphas = ridge_alphas or [0.01, 0.1, 1.0]
         self.random_state = random_state
+        self.normalize = normalize
 
     def run(self) -> pd.DataFrame:
         results: list[dict] = []
@@ -40,8 +42,10 @@ class DoubleDescentExperiment:
             dataset = SyntheticLinearDataset(
                 n_train=self.n_train,
                 n_test=self.n_test,
+                max_d=max(self.d_values),
                 noise_std=self.noise_std,
                 random_state=self.random_state + trial,
+                normalize=self.normalize,
             )
 
             for d in self.d_values:
