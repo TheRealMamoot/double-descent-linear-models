@@ -55,3 +55,35 @@ class RidgeRegressor(Regressor):
         )
 
         return self
+
+
+class GradientDescentRegressor(Regressor):
+    """
+    Linear regression trained using gradient descent.
+    """
+
+    def __init__(
+        self,
+        learning_rate: float = 0.01,
+        n_iterations: int = 1000,
+    ) -> None:
+        super().__init__()
+
+        self.learning_rate = learning_rate
+        self.n_iterations = n_iterations
+
+    def fit(
+        self,
+        X: np.ndarray,
+        y: np.ndarray,
+    ) -> "GradientDescentRegressor":
+
+        n_samples, n_features = X.shape
+        self.weights = np.zeros(n_features)
+
+        for _ in range(self.n_iterations):
+            predictions = X @ self.weights
+            gradients = (2 / n_samples) * (X.T @ (predictions - y))
+            self.weights -= self.learning_rate * gradients
+
+        return self
