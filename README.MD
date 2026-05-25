@@ -24,6 +24,43 @@ Additional experiments analyze:
 - optimization dynamics,
 - and label noise on interpolation behavior and generalization.
 
+---
+
+## Technologies
+
+- Python
+- NumPy
+- Pandas
+- Plotly
+- Jupyter Notebook
+
+---
+
+## Usage
+
+Clone the repository:
+
+```bash
+git clone https://github.com/TheRealMamoot/double-descent-linear-models.git
+cd double-descent-linear-models
+```
+
+Install the requirements:
+
+```bash
+pip install -r requirements.txt
+```
+
+Launch Jupyter Notebook:
+
+```bash
+jupyter notebook
+```
+
+Open the main notebook provided in the repository to reproduce the experiments and generate the plots.
+
+---
+
 ## References
 
 - [Belkin et al. (2019)](https://arxiv.org/abs/1812.11118)
